@@ -60,3 +60,32 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# AWS SAM
+.aws-sam/
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+
+# Local configuration
+*.local.xcconfig
