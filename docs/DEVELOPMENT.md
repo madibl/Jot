@@ -50,7 +50,7 @@ Keep credentials outside the repository. Share configuration examples with place
 
 ## First-time setup
 
-Install Python 3.12, AWS SAM CLI, Docker Desktop, and Xcode 27 with the iOS 27.3 SDK and simulator runtime. Select full Xcode in Xcode Settings → Locations → Command Line Tools. From the repository root, create the backend environment once.
+Install Python 3.12, AWS SAM CLI, Docker Desktop, and Xcode 27 with an iOS 27.1 or newer SDK and simulator runtime. Select full Xcode in Xcode Settings → Locations → Command Line Tools. From the repository root, create the backend environment once.
 
 ```sh
 cd backend
