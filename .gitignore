@@ -53,3 +53,17 @@ __pycache__/
 
 # Local configuration
 *.local.xcconfig
+
+# Local AWS credentials and signing profiles
+.aws/
+*.mobileprovision
+
+# Test and coverage output
+*.xcresult/
+.coverage
+.coverage.*
+htmlcov/
+
+# Swift Package Manager
+.build/
+.swiftpm/
