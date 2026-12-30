@@ -92,3 +92,11 @@ Loop: Test Driven Development
 - Integration Tests
 - End-to-End testing
 - Performance testing
+
+## Current implementation and decisions
+
+The diagram describes the target system. The current sample sends typed text to a direct Python Lambda handler through SAM's local HTTP API. Pydantic validates the request. The handler echoes the text without saving it. See the [API contract](API.md).
+
+- Keep capture history, processing state and original drawings on the device. External apps own their reminders and calendar events. Local-only data needs a backup or sync strategy if cross-device recovery becomes a requirement.
+- Keep the backend stateless. Return structured suggestions to iOS so the device can use native permissions and record delivery results. No cloud database is planned for the initial workflow.
+- Run CI without cloud credentials. Revisit deployment and endpoint protection in Phase 3 before sending real captures to a hosted API.
