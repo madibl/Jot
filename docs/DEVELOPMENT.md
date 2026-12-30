@@ -23,9 +23,6 @@ git switch -c ios/typed-scratchpad
 
 Use a short area and description for new branch names, such as `backend/request-validation` or `ci/backend-checks`. Existing branches can keep their names.
 
-Keep each commit focused. Start its subject with the area and an imperative verb, for example `ios: Disable submission for blank text`. Review staged changes with `git diff --cached` before committing.
-
-Open a pull request into `main`. Describe what changed, how you checked it, and any checks you skipped. Include a screenshot for visible UI changes. For API changes, describe the request and response and check both the handler and the iOS client.
 
 ## Local checks
 
