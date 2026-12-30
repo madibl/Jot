@@ -9,4 +9,20 @@ Imaging you are mid-conversation, and you remember a grocery list item. Writing 
 Scratchpad
 Apple Vision handwriting recognition
 AI powered natural language detector and categorization
-Native app distribution supporting Apple Reminders, Apple Calendar, Google Calendar. 
+Native app distribution supporting Apple Reminders, Apple Calendar, Google Calendar.
+
+## Development
+
+See the [development workflow](docs/DEVELOPMENT.md) for repository layout, local checks, and pull requests.
+
+The current sample connects SwiftUI to a local Lambda handler. See the [API contract](docs/API.md) and [architecture decisions](docs/ARCHITECTURE.md).
+
+## Roadmap
+
+1. Build the typed scratchpad, swipe submission, SwiftData storage, and capture history.
+2. Add adapters for Reminders, EventKit calendars, and internal notes.
+3. Add structured AI interpretation and routing to the direct Lambda handler. Evaluate providers and revisit cloud deployment.
+4. Connect the persistent processing queue, offline recovery, activity history, and undo.
+5. Add PencilKit capture, stroke storage, and handwriting recognition.
+6. Integrate Google Calendar with OAuth and duplicate prevention.
+7. Expand the dashboard, sync, personalization, widgets, authentication, and TestFlight distribution.

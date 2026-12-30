@@ -1,0 +1,89 @@
+# Jot development workflow
+
+## Where changes belong
+
+| Path | Purpose |
+| --- | --- |
+| `ios/Jot/Jot/` | SwiftUI app and API client |
+| `ios/Jot/Jot.xcodeproj/` | Shared Xcode project settings |
+| `backend/src/` | Lambda handler and deployment dependencies |
+| `backend/tests/` | Python tests for the handler |
+| `backend/template.yaml` | SAM resources and API routes |
+| `docs/` | [Architecture](ARCHITECTURE.md), research, and development guides |
+
+## Branches and pull requests
+
+Keep `main` runnable. Start each new change from an up-to-date `main` on a short-lived branch. Finish or save current work before switching branches.
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c ios/typed-scratchpad
+```
+
+Use a short area and description for new branch names, such as `backend/request-validation` or `ci/backend-checks`. Existing branches can keep their names.
+
+Keep each commit focused. Start its subject with the area and an imperative verb, for example `ios: Disable submission for blank text`. Review staged changes with `git diff --cached` before committing.
+
+Open a pull request into `main`. Describe what changed, how you checked it, and any checks you skipped. Include a screenshot for visible UI changes. For API changes, describe the request and response and check both the handler and the iOS client.
+
+## Local checks
+
+From the repository root, run the backend checks with the existing virtual environment.
+
+```sh
+cd backend
+.venv/bin/ruff check src tests
+.venv/bin/python -m pytest -q
+```
+
+These tests call the Python handler directly. They run without Docker or AWS credentials.
+
+For an end-to-end check, start Docker Desktop and run these commands from `backend/`. Rebuild after changing the handler or its dependencies so SAM uses the latest code.
+
+```sh
+export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
+sam build --use-container --profile jot-dev
+sam local start-api --profile jot-dev
+```
+
+Use your own local profile name if it differs. Open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. Submit "Buy apples" and verify the response shows success, the original text, and zero items. Stop SAM with Control-C.
+
+Keep credentials outside the repository. Share configuration examples with placeholder values in `.env.example`. Keep local overrides in ignored files such as `.env.local` or `Debug.local.xcconfig`.
+
+## First-time setup
+
+Install Python 3.12, AWS SAM CLI, Docker Desktop, and Xcode 27 with the iOS 27.3 SDK and simulator runtime. Select full Xcode in Xcode Settings → Locations → Command Line Tools. From the repository root, create the backend environment once.
+
+```sh
+cd backend
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pip check
+.venv/bin/ruff format --check src tests
+sam validate --lint --region us-east-1
+```
+
+The SAM example above assumes an existing AWS project sign-in. To renew the session, run `aws login --profile jot-dev --region us-east-1`. No AWS account is needed for the unit tests.
+
+Keep Lambda dependencies pinned in `src/requirements.txt`. The development file includes that file and pins the test and lint tools separately. When updating a dependency, resolve its transitive pins in a clean Python 3.12 environment, run the checks above and rebuild in Docker. Use `.venv/bin/ruff format src tests` to apply formatting.
+
+## Swift checks and configuration
+
+From the repository root, run the same checks as CI.
+
+```sh
+swift test --package-path ios
+swift test --package-path ios -c release
+xcodebuild -project ios/Jot/Jot.xcodeproj -scheme Jot \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+Swift Testing runs the shared networking sources on macOS with an injected HTTP transport. The simulator build separately checks SwiftUI integration. Use four-space indentation and Xcode's Re-Indent command for Swift changes. Keep networking code under `ios/Jot/Jot/Networking/` and its tests under `ios/Tests/`.
+
+Debug defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and disables sending without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
+
+## Continuous integration
+
+[CI](../.github/workflows/ci.yml) runs on pull requests to main, pushes to main, and manual dispatch. The Linux job checks dependencies, Ruff, pytest, and SAM. The Xcode job tests Debug and Release networking and builds the simulator app. Neither job deploys or requires AWS credentials. Inspect each job in GitHub Actions for the first failing command.
