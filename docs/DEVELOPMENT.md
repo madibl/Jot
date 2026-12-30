@@ -15,6 +15,20 @@
 
 Create a folder under `Features/` for each new user-facing feature. Keep its views and supporting types together. Move code into a shared folder when a second feature needs it.
 
+## SwiftUI state ownership
+
+Give each value one owner. Start with the nearest view that needs it and move ownership up to the closest common ancestor when siblings share it.
+
+| Need | Convention |
+| --- | --- |
+| Temporary screen state | Use private `@State` for values such as draft text and private `@FocusState` for keyboard focus. |
+| Child view inputs | Pass read-only values as `let`. Use `@Binding` when a child edits a parent-owned value. Pass a closure for actions such as submitting a jot. |
+| Derived values | Compute values such as `canSubmit` from the current draft and save status. Avoid storing a second copy that can fall out of sync. |
+| Shared feature logic | When multiple views need the same behavior, consider an `@MainActor @Observable` model owned by the feature root in `@State`. Children can read the model directly or use `@Bindable` for editable fields. |
+| App-wide dependencies | Configure shared resources such as the SwiftData container at the app root. Use the environment for dependencies needed throughout a view hierarchy. |
+
+For the upcoming typed scratchpad, `ScratchpadView` owns the draft. The editor receives a binding to the text. The button and swipe gesture call the same submission action, which clears the draft only after a successful save. History will read saved captures from SwiftData. Recovering an unfinished draft across launches requires separate persistence because `@State` lasts only for the view's lifetime.
+
 ## Branches and pull requests
 
 Keep `main` runnable. Start each new change from an up-to-date `main` on a short-lived branch. Finish or save current work before switching branches.
