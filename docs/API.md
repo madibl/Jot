@@ -8,7 +8,7 @@ curl -i http://127.0.0.1:3000/v1/interpret \
   -d '{"text":"Buy apples"}'
 ```
 
-Send a JSON object with a required string field named `text`. The current handler accepts empty strings and ignores extra fields. The sample UI disables blank submissions.
+Send a JSON object with a required string field named `text`. The current handler accepts empty strings and ignores extra fields.
 
 HTTP 200 echoes the submitted text. The placeholder always returns an empty items array. AI interpretation and item schemas are planned for Phase 3.
 

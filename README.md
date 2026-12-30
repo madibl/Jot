@@ -15,7 +15,7 @@ Native app distribution supporting Apple Reminders, Apple Calendar, Google Calen
 
 See the [development workflow](docs/DEVELOPMENT.md) for repository layout, local checks, and pull requests.
 
-The current sample connects SwiftUI to a local Lambda handler. See the [API contract](docs/API.md) and [architecture decisions](docs/ARCHITECTURE.md).
+The iOS app opens offline. The local Lambda handler can be tested separately. See the [API contract](docs/API.md) and [architecture decisions](docs/ARCHITECTURE.md).
 
 ## Roadmap
 

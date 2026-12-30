@@ -36,7 +36,7 @@ cd backend
 
 These tests call the Python handler directly. They run without Docker or AWS credentials.
 
-For an end-to-end check, start Docker Desktop and run these commands from `backend/`. Rebuild after changing the handler or its dependencies so SAM uses the latest code.
+For a local backend check, start Docker Desktop and run these commands from `backend/`. Rebuild after changing the handler or its dependencies so SAM uses the latest code.
 
 ```sh
 export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
@@ -44,7 +44,9 @@ sam build --use-container --profile jot-dev
 sam local start-api --profile jot-dev
 ```
 
-Use your own local profile name if it differs. Open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. Submit "Buy apples" and verify the response shows success, the original text, and zero items. Stop SAM with Control-C.
+Use your own local profile name if it differs. In a second terminal, run the [API example](API.md) and verify the response. Stop SAM with Control-C.
+
+To run the app independently, open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. The empty Jot screen needs no backend.
 
 Keep credentials outside the repository. Share configuration examples with placeholder values in `.env.example`. Keep local overrides in ignored files such as `.env.local` or `Debug.local.xcconfig`.
 
@@ -79,7 +81,7 @@ xcodebuild -project ios/Jot/Jot.xcodeproj -scheme Jot \
 
 Swift Testing runs the shared networking sources on macOS with an injected HTTP transport. The simulator build separately checks SwiftUI integration. Use four-space indentation and Xcode's Re-Indent command for Swift changes. Keep networking code under `ios/Jot/Jot/Networking/` and its tests under `ios/Tests/`.
 
-Debug defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and disables sending without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
+The API client is currently separate from the launch screen. In Debug it defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and returns no configured client without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
 
 ## Continuous integration
 
