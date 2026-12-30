@@ -1,9 +1,9 @@
 import SwiftUI
 
-@main struct MyApp: App {
+@main struct JotApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ScratchpadView()
         }
     }
 }

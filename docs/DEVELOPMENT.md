@@ -4,12 +4,16 @@
 
 | Path | Purpose |
 | --- | --- |
-| `ios/Jot/Jot/` | SwiftUI app and API client |
+| `ios/Jot/Jot/App/` | App entry point and top-level composition |
+| `ios/Jot/Jot/Features/Scratchpad/` | Scratchpad screen and its feature-specific code |
+| `ios/Jot/Jot/Networking/` | API client shared with the Swift test package |
 | `ios/Jot/Jot.xcodeproj/` | Shared Xcode project settings |
 | `backend/src/` | Lambda handler and deployment dependencies |
 | `backend/tests/` | Python tests for the handler |
 | `backend/template.yaml` | SAM resources and API routes |
 | `docs/` | [Architecture](ARCHITECTURE.md), research, and development guides |
+
+Create a folder under `Features/` for each new user-facing feature. Keep its views and supporting types together. Move code into a shared folder when a second feature needs it.
 
 ## Branches and pull requests
 

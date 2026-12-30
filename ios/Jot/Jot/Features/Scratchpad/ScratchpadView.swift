@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ContentView: View {
+struct ScratchpadView: View {
     var body: some View {
         NavigationStack {
             Color(.systemBackground)
@@ -10,5 +10,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ScratchpadView()
 }
