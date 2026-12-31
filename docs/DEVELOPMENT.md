@@ -107,6 +107,15 @@ Swift Testing runs the shared networking sources on macOS with an injected HTTP 
 
 The API client is currently separate from the launch screen. In Debug it defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and returns no configured client without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
 
+## Scratchpad regression check
+
+Run this check in the iPhone simulator with the software keyboard visible after changing editor layout or gestures.
+
+1. Type `Start`, press Return twice, and paste enough text to fill several screens. Include a paragraph long enough to wrap without manual line breaks.
+2. Add `End` on a new line. Verify the insertion point stays above the keyboard and the placeholder stays hidden.
+3. Scroll back to the top and change `Start` to `Edited start`. Verify the blank line remains.
+4. Scroll back down to `End`. Confirm that scrolling neither clears nor submits the draft.
+
 ## Continuous integration
 
 [CI](../.github/workflows/ci.yml) runs on pull requests to main, pushes to main, and manual dispatch. The Linux job checks dependencies, Ruff, pytest, and SAM. The Xcode job tests Debug and Release networking and builds the simulator app. Neither job deploys or requires AWS credentials. Inspect each job in GitHub Actions for the first failing command.
