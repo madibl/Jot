@@ -4,12 +4,36 @@
 
 | Path | Purpose |
 | --- | --- |
-| `ios/Jot/Jot/` | SwiftUI app and API client |
+| `ios/Jot/Jot/App/` | App entry point and top-level composition |
+| `ios/Jot/Jot/Features/Scratchpad/` | Scratchpad screen and its feature-specific code |
+| `ios/Jot/Jot/Networking/` | API client shared with the Swift test package |
 | `ios/Jot/Jot.xcodeproj/` | Shared Xcode project settings |
 | `backend/src/` | Lambda handler and deployment dependencies |
 | `backend/tests/` | Python tests for the handler |
 | `backend/template.yaml` | SAM resources and API routes |
 | `docs/` | [Architecture](ARCHITECTURE.md), research, and development guides |
+
+Create a folder under `Features/` for each new user-facing feature. Keep its views and supporting types together. Move code into a shared folder when a second feature needs it.
+
+## SwiftUI state ownership
+
+Give each value one owner. Start with the nearest view that needs it and move ownership up to the closest common ancestor when siblings share it.
+
+| Need | Convention |
+| --- | --- |
+| Temporary screen state | Use private `@State` for values such as draft text and private `@FocusState` for keyboard focus. |
+| Child view inputs | Pass read-only values as `let`. Use `@Binding` when a child edits a parent-owned value. Pass a closure for actions such as submitting a jot. |
+| Derived values | Compute values such as `canSubmit` from the current draft and save status. Avoid storing a second copy that can fall out of sync. |
+| Shared feature logic | When multiple views need the same behavior, consider an `@MainActor @Observable` model owned by the feature root in `@State`. Children can read the model directly or use `@Bindable` for editable fields. |
+| App-wide dependencies | Configure shared resources such as the SwiftData container at the app root. Use the environment for dependencies needed throughout a view hierarchy. |
+
+For the upcoming typed scratchpad, `ScratchpadView` owns the draft. The editor receives a binding to the text. The button and swipe gesture call the same submission action, which clears the draft only after a successful save. History will read saved captures from SwiftData. Recovering an unfinished draft across launches requires separate persistence because `@State` lasts only for the view's lifetime.
+
+## SwiftUI previews
+
+- Keep named `#Preview` blocks at the end of the view's file. Name each preview for the state it shows, such as “Empty scratchpad”.
+- Preview a feature directly with only the context it needs. Wrap `ScratchpadView` in a `NavigationStack` to display its title. Preview `AppRootView` directly to check the launch screen with the app's own navigation.
+- Add previews when states differ visually, such as an empty history and a populated one. Use fixed sample data, local bindings, and in-memory SwiftData containers as needed. Previews should run without SAM, credentials, or access to saved user data.
 
 ## Branches and pull requests
 
@@ -36,7 +60,7 @@ cd backend
 
 These tests call the Python handler directly. They run without Docker or AWS credentials.
 
-For an end-to-end check, start Docker Desktop and run these commands from `backend/`. Rebuild after changing the handler or its dependencies so SAM uses the latest code.
+For a local backend check, start Docker Desktop and run these commands from `backend/`. Rebuild after changing the handler or its dependencies so SAM uses the latest code.
 
 ```sh
 export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
@@ -44,7 +68,9 @@ sam build --use-container --profile jot-dev
 sam local start-api --profile jot-dev
 ```
 
-Use your own local profile name if it differs. Open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. Submit "Buy apples" and verify the response shows success, the original text, and zero items. Stop SAM with Control-C.
+Use your own local profile name if it differs. In a second terminal, run the [API example](API.md) and verify the response. Stop SAM with Control-C.
+
+To run the app independently, open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. The empty Jot screen needs no backend.
 
 Keep credentials outside the repository. Share configuration examples with placeholder values in `.env.example`. Keep local overrides in ignored files such as `.env.local` or `Debug.local.xcconfig`.
 
@@ -79,7 +105,7 @@ xcodebuild -project ios/Jot/Jot.xcodeproj -scheme Jot \
 
 Swift Testing runs the shared networking sources on macOS with an injected HTTP transport. The simulator build separately checks SwiftUI integration. Use four-space indentation and Xcode's Re-Indent command for Swift changes. Keep networking code under `ios/Jot/Jot/Networking/` and its tests under `ios/Tests/`.
 
-Debug defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and disables sending without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
+The API client is currently separate from the launch screen. In Debug it defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and returns no configured client without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
 
 ## Continuous integration
 
