@@ -53,6 +53,13 @@ struct ScratchpadView: View {
             }
             .navigationTitle("Jot")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        CaptureHistoryView()
+                    } label: {
+                        Label("Capture history", systemImage: "clock.arrow.circlepath")
+                    }
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") {
