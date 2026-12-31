@@ -5,6 +5,7 @@ struct ScratchpadView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var draft = ScratchpadDraft()
     @State private var showingSaveError = false
+    @State private var confirmationID: UUID?
     @FocusState private var isEditorFocused: Bool
 
     var body: some View {
@@ -23,6 +24,32 @@ struct ScratchpadView: View {
             .font(.body)
             .padding(.horizontal, 16)
             .accessibilityLabel("Scratchpad")
+            .overlay(alignment: .bottom) {
+                if confirmationID != nil {
+                    Label("Saved", systemImage: "checkmark")
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 12)
+                        .allowsHitTesting(false)
+                }
+            }
+            .sensoryFeedback(.success, trigger: confirmationID) { _, newID in
+                newID != nil
+            }
+            .task(id: confirmationID) {
+                guard confirmationID != nil else { return }
+                do {
+                    try await Task.sleep(for: .seconds(1.5))
+                    confirmationID = nil
+                } catch {
+                    // A newer confirmation or a dismissed view cancels this timer.
+                }
+            }
+            .onChange(of: draft.text) {
+                if !draft.text.isEmpty { confirmationID = nil }
+            }
             .navigationTitle("Jot")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -54,6 +81,8 @@ struct ScratchpadView: View {
         do {
             try draft.save(in: modelContext.container)
             isEditorFocused = true
+            confirmationID = UUID()
+            AccessibilityNotification.Announcement("Jot saved").post()
         } catch {
             showingSaveError = true
         }
