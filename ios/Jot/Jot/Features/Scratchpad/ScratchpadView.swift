@@ -1,14 +1,14 @@
 import SwiftUI
 
 struct ScratchpadView: View {
-    @State private var draft = ""
+    @State private var draft = ScratchpadDraft()
     @FocusState private var isEditorFocused: Bool
 
     var body: some View {
-        TextEditor(text: $draft)
+        TextEditor(text: $draft.text)
             .focused($isEditorFocused)
             .overlay(alignment: .topLeading) {
-                if draft.isEmpty {
+                if draft.text.isEmpty {
                     Text("Jot something down…")
                         .foregroundStyle(.secondary)
                         .padding(.leading, 5)
