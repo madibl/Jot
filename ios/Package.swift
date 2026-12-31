@@ -5,10 +5,14 @@ let package = Package(
     name: "JotNetworking",
     platforms: [.macOS(.v14), .iOS(.v17)],
     targets: [
-        .target(name: "JotDomain", path: "Jot/Jot/Domain"),
-        .testTarget(name: "JotDomainTests", dependencies: ["JotDomain"], path: "DomainTests"),
-        .target(name: "Scratchpad", path: "Jot/Jot/Features/Scratchpad", exclude: ["ScratchpadView.swift"]),
-        .testTarget(name: "ScratchpadTests", dependencies: ["Scratchpad"], path: "ScratchpadTests"),
+        .target(
+            name: "JotCore",
+            path: "Jot/Jot",
+            exclude: ["App", "Assets.xcassets", "Networking", "Features/Scratchpad/ScratchpadView.swift"],
+            sources: ["Domain", "Features/Scratchpad"]
+        ),
+        .testTarget(name: "JotDomainTests", dependencies: ["JotCore"], path: "DomainTests"),
+        .testTarget(name: "ScratchpadTests", dependencies: ["JotCore"], path: "ScratchpadTests"),
         .target(name: "JotNetworking", path: "Jot/Jot/Networking"),
         .testTarget(name: "JotNetworkingTests", dependencies: ["JotNetworking"], path: "Tests"),
     ]

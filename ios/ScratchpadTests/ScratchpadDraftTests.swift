@@ -1,5 +1,5 @@
 import Testing
-@testable import Scratchpad
+@testable import JotCore
 
 @Test(arguments: ["", "   ", "\t", "\n\r\n", " \t\n ", "\u{00A0}\u{2003}"])
 func rejectsBlankDrafts(_ text: String) {

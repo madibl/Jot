@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import JotDomain
+@testable import JotCore
 
 @Test func capturePreservesOriginalTextAndTimestamp() {
     let original = "  Buy apples 🍎\n\n\tCall Sam  "
