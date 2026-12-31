@@ -2,7 +2,9 @@ import SwiftData
 import SwiftUI
 
 struct ScratchpadView: View {
+    @Environment(\.modelContext) private var modelContext
     @State private var draft = ScratchpadDraft()
+    @State private var showingSaveError = false
     @FocusState private var isEditorFocused: Bool
 
     var body: some View {
@@ -23,6 +25,12 @@ struct ScratchpadView: View {
             .accessibilityLabel("Scratchpad")
             .navigationTitle("Jot")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Save", action: submit)
+                        .accessibilityLabel("Save jot")
+                        .accessibilityHint("Saves this draft on your device")
+                        .disabled(!draft.canSubmit)
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") {
@@ -31,9 +39,22 @@ struct ScratchpadView: View {
                     .accessibilityHint("Dismisses the keyboard without submitting your jot")
                 }
             }
+            .alert("Couldn’t save jot", isPresented: $showingSaveError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your draft is still here. Try saving again.")
+            }
             .onAppear {
                 isEditorFocused = true
             }
+    }
+
+    private func submit() {
+        do {
+            try draft.save(in: modelContext.container)
+        } catch {
+            showingSaveError = true
+        }
     }
 }
 
