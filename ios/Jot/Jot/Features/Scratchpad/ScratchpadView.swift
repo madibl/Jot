@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct ScratchpadView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @State private var draft = ScratchpadDraft()
     @State private var showingSaveError = false
@@ -24,17 +25,17 @@ struct ScratchpadView: View {
             .font(.body)
             .padding(.horizontal, 16)
             .accessibilityLabel("Scratchpad")
-            .overlay(alignment: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if confirmationID != nil {
                     Label("Saved", systemImage: "checkmark")
                         .font(.subheadline.weight(.medium))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.bottom, 12)
-                        .allowsHitTesting(false)
+                        .frame(height: 96)
+                } else {
+                    SubmissionHandle(submit: submit)
+                        .disabled(!draft.canSubmit)
                 }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: confirmationID)
             .sensoryFeedback(.success, trigger: confirmationID) { _, newID in
                 newID != nil
             }
@@ -52,12 +53,6 @@ struct ScratchpadView: View {
             }
             .navigationTitle("Jot")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save", action: submit)
-                        .accessibilityLabel("Save jot")
-                        .accessibilityHint("Saves this draft on your device")
-                        .disabled(!draft.canSubmit)
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") {
@@ -86,6 +81,57 @@ struct ScratchpadView: View {
         } catch {
             showingSaveError = true
         }
+    }
+}
+
+// Keep the drag target outside the editor so scrolling never submits a note.
+private struct SubmissionHandle: View {
+    let submit: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @GestureState private var translation: CGSize = .zero
+
+    var body: some View {
+        let swipe = SubmissionSwipe(translation: translation)
+        VStack(spacing: 8) {
+            Image(systemName: swipe.isReady ? "checkmark" : "arrow.up")
+                .font(.title2.bold())
+                .frame(width: 54, height: 54)
+                .foregroundStyle(Color(.systemBackground))
+                .background(isEnabled ? Color.primary : Color(.systemGray3), in: Circle())
+                .offset(y: reduceMotion ? 0 : -36 * swipe.progress)
+                .animation(reduceMotion || translation != .zero ? nil : .snappy(duration: 0.22),
+                           value: translation)
+                .contentShape(Circle())
+                .gesture(submissionGesture)
+                .accessibilityLabel("Submit jot")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { submit() }
+
+            Text(swipe.isReady ? "release to submit" : "press and swipe to submit")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    // Once dragging begins, a cancelled swipe must never count as a tap.
+    private var submissionGesture: some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($translation) { value, state, _ in
+                state = value.translation
+            }
+            .exclusively(before: TapGesture())
+            .onEnded { result in
+                switch result {
+                case .first(let drag):
+                    if SubmissionSwipe(translation: drag.translation).isReady { submit() }
+                case .second:
+                    submit()
+                }
+            }
     }
 }
 
