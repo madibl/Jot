@@ -86,6 +86,21 @@ flowchart TD
     class Reminders,Calendar,Notes apps
 ```
 
+## Local database schema
+
+Jot uses one on-device SwiftData store. The app registers [Capture](../ios/Jot/Jot/Domain/Capture.swift) on its window group so all screens share the same model container. SwiftUI previews use isolated in-memory stores.
+
+```mermaid
+erDiagram
+    Capture {
+        UUID id UK "Unique identifier generated for each jot"
+        String text "Original text including whitespace and line breaks"
+        Date createdAt "Creation time"
+    }
+```
+
+All three fields are required. SwiftData manages internal record identity separately from the unique `id` used by Jot. Two captures can have identical text and timestamps. Unsubmitted drafts currently live in memory.
+
 ## Testing Strategies
 Loop: Test Driven Development
 - Unit Tests
@@ -95,7 +110,7 @@ Loop: Test Driven Development
 
 ## Current implementation and decisions
 
-The diagram describes the target system. The scratchpad launches independently of the backend. SAM's local HTTP API exposes the Python Lambda handler for separate testing. Pydantic validates the request. The handler echoes the text without saving it. See the [API contract](API.md).
+The system architecture diagram describes the target system. The scratchpad launches independently of the backend. SAM's local HTTP API exposes the Python Lambda handler for separate testing. Pydantic validates the request. The handler echoes the text without saving it. See the [API contract](API.md).
 
 - Keep capture history, processing state and original drawings on the device. External apps own their reminders and calendar events. Local-only data needs a backup or sync strategy if cross-device recovery becomes a requirement.
 - Keep the backend stateless. Return structured suggestions to iOS so the device can use native permissions and record delivery results. No cloud database is planned for the initial workflow.

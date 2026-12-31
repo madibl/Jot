@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main struct JotApp: App {
@@ -5,5 +6,6 @@ import SwiftUI
         WindowGroup {
             AppRootView()
         }
+        .modelContainer(for: Capture.self)
     }
 }
