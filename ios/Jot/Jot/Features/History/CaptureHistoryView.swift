@@ -1,9 +1,14 @@
+import SwiftData
 import SwiftUI
 
 struct CaptureHistoryView: View {
+    @Query private var captures: [Capture]
+
     var body: some View {
-        Color(.systemBackground)
-            .navigationTitle("History")
+        List {
+            LabeledContent("Saved jots", value: captures.count.formatted())
+        }
+        .navigationTitle("History")
     }
 }
 
@@ -11,4 +16,5 @@ struct CaptureHistoryView: View {
     NavigationStack {
         CaptureHistoryView()
     }
+    .modelContainer(for: Capture.self, inMemory: true)
 }
