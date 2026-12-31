@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct AppRootView: View {
@@ -10,4 +11,5 @@ struct AppRootView: View {
 
 #Preview("App launch") {
     AppRootView()
+        .modelContainer(for: Capture.self, inMemory: true)
 }

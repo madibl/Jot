@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct ScratchpadView: View {
@@ -40,4 +41,5 @@ struct ScratchpadView: View {
     NavigationStack {
         ScratchpadView()
     }
+    .modelContainer(for: Capture.self, inMemory: true)
 }
