@@ -6,18 +6,31 @@ struct CaptureHistoryView: View {
 
     var body: some View {
         List(captures) { capture in
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: capture.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                    .font(.body)
-                    .lineLimit(2)
-                Text(capture.createdAt, format: .dateTime.month().day().year().hour().minute())
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            NavigationLink {
+                CaptureDetailView(capture: capture)
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: capture.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                        .font(.body)
+                        .lineLimit(2)
+                    Text(capture.createdAt, format: .dateTime.month().day().year().hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
+                .accessibilityElement(children: .combine)
             }
-            .padding(.vertical, 6)
-            .accessibilityElement(children: .combine)
         }
         .listStyle(.plain)
+        .overlay {
+            if captures.isEmpty {
+                ContentUnavailableView(
+                    "No saved jots yet",
+                    systemImage: "clock.arrow.circlepath",
+                    description: Text("Save a jot from the scratchpad to see it here.")
+                )
+            }
+        }
         .navigationTitle("History")
     }
 }
@@ -35,4 +48,11 @@ struct CaptureHistoryView: View {
             createdAt: date.addingTimeInterval(3600)
         ))
     }
+}
+
+#Preview("Empty history") {
+    NavigationStack {
+        CaptureHistoryView()
+    }
+    .modelContainer(for: Capture.self, inMemory: true)
 }
