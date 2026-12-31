@@ -50,8 +50,10 @@ struct ScratchpadView: View {
     }
 
     private func submit() {
+        guard draft.canSubmit else { return }
         do {
             try draft.save(in: modelContext.container)
+            isEditorFocused = true
         } catch {
             showingSaveError = true
         }

@@ -6,12 +6,19 @@ extension ScratchpadDraft {
     }
 
     @MainActor
-    func save(in container: ModelContainer) throws {
-        guard canSubmit else { throw SaveError.emptyDraft }
+    mutating func save(in container: ModelContainer) throws {
+        try submit { capture in
+            // Keep a failed insert out of the shared context's autosave.
+            let context = ModelContext(container)
+            context.insert(capture)
+            try context.save()
+        }
+    }
 
-        // Isolate this insert so a failed save cannot be autosaved on a later retry.
-        let context = ModelContext(container)
-        context.insert(Capture(text: text))
-        try context.save()
+    @MainActor
+    mutating func submit(persist: (Capture) throws -> Void) throws {
+        guard canSubmit else { throw SaveError.emptyDraft }
+        try persist(Capture(text: text))
+        text = ""
     }
 }

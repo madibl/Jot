@@ -7,11 +7,33 @@ import Testing
     let container = try ModelContainer(
         for: Capture.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     )
-    let draft = ScratchpadDraft(text: "  Buy apples\nCall Sam  ")
+    let original = "  Buy apples\nCall Sam  "
+    var draft = ScratchpadDraft(text: original)
     try draft.save(in: container)
+    #expect(draft.text.isEmpty)
+    #expect(!draft.canSubmit)
+    #expect(throws: ScratchpadDraft.SaveError.emptyDraft) {
+        try draft.save(in: container)
+    }
 
     let captures = try ModelContext(container).fetch(FetchDescriptor<Capture>())
-    #expect(captures.map(\.text) == [draft.text])
+    #expect(captures.map(\.text) == [original])
+}
+
+@MainActor
+@Test func failedSavePreservesDraftForRetry() throws {
+    enum Failure: Error { case unavailable }
+    let original = "  Buy apples\nCall Sam  "
+    var draft = ScratchpadDraft(text: original)
+    #expect(throws: Failure.unavailable) {
+        try draft.submit { _ in throw Failure.unavailable }
+    }
+    #expect(draft.text == original)
+    #expect(draft.canSubmit)
+    try draft.submit { capture in
+        #expect(capture.text == original)
+    }
+    #expect(draft.text.isEmpty)
 }
 
 @MainActor
@@ -19,7 +41,7 @@ import Testing
     let container = try ModelContainer(
         for: Capture.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     )
-    let draft = ScratchpadDraft(text: " \n\t")
+    var draft = ScratchpadDraft(text: " \n\t")
     #expect(throws: ScratchpadDraft.SaveError.emptyDraft) {
         try draft.save(in: container)
     }
