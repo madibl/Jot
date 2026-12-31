@@ -21,6 +21,15 @@ struct ScratchpadView: View {
             .padding(.horizontal, 16)
             .accessibilityLabel("Scratchpad")
             .navigationTitle("Jot")
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isEditorFocused = false
+                    }
+                    .accessibilityHint("Dismisses the keyboard without submitting your jot")
+                }
+            }
             .onAppear {
                 isEditorFocused = true
             }
