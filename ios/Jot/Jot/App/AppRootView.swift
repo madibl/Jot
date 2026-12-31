@@ -7,3 +7,7 @@ struct AppRootView: View {
         }
     }
 }
+
+#Preview("App launch") {
+    AppRootView()
+}

@@ -29,6 +29,12 @@ Give each value one owner. Start with the nearest view that needs it and move ow
 
 For the upcoming typed scratchpad, `ScratchpadView` owns the draft. The editor receives a binding to the text. The button and swipe gesture call the same submission action, which clears the draft only after a successful save. History will read saved captures from SwiftData. Recovering an unfinished draft across launches requires separate persistence because `@State` lasts only for the view's lifetime.
 
+## SwiftUI previews
+
+- Keep named `#Preview` blocks at the end of the view's file. Name each preview for the state it shows, such as “Empty scratchpad”.
+- Preview a feature directly with only the context it needs. Wrap `ScratchpadView` in a `NavigationStack` to display its title. Preview `AppRootView` directly to check the launch screen with the app's own navigation.
+- Add previews when states differ visually, such as an empty history and a populated one. Use fixed sample data, local bindings, and in-memory SwiftData containers as needed. Previews should run without SAM, credentials, or access to saved user data.
+
 ## Branches and pull requests
 
 Keep `main` runnable. Start each new change from an up-to-date `main` on a short-lived branch. Finish or save current work before switching branches.

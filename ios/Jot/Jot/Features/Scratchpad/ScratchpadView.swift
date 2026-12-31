@@ -7,7 +7,7 @@ struct ScratchpadView: View {
     }
 }
 
-#Preview {
+#Preview("Empty scratchpad") {
     NavigationStack {
         ScratchpadView()
     }
