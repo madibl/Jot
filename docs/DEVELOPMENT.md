@@ -119,3 +119,7 @@ Run this check in the iPhone simulator with the software keyboard visible after 
 ## Continuous integration
 
 [CI](../.github/workflows/ci.yml) runs on pull requests to main, pushes to main, and manual dispatch. The Linux job checks dependencies, Ruff, pytest, and SAM. The Xcode job tests Debug and Release networking and builds the simulator app. Neither job deploys or requires AWS credentials. Inspect each job in GitHub Actions for the first failing command.
+
+New commits to a pull request cancel superseded CI runs. The iOS job's 20-minute timeout covers execution after a runner starts. GitHub controls how long a job can wait for an Xcode runner.
+
+Once [runner recovery](../.github/workflows/retry-ios.yml) is on the default branch, it can request one retry of the iOS job when GitHub reports a hosted runner acquisition failure before any steps ran. It checks that the original attempt is still current and skips stale pushes, closed or superseded PRs, and PRs whose source cannot be verified. Manual cancellations and test failures do not trigger a retry. Recovery runs on Linux with the built-in token, reads only GitHub metadata, and never checks out repository code. If the retry also fails, inspect the job annotations and GitHub Actions status before manually rerunning the job.
