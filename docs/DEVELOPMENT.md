@@ -6,6 +6,9 @@
 | --- | --- |
 | `ios/Jot/Jot/App/` | App entry point and top-level composition |
 | `ios/Jot/Jot/Features/Scratchpad/` | Scratchpad screen and its feature-specific code |
+| `ios/Jot/Jot/Features/History/` | History list, empty state, and read-only detail |
+| `ios/Jot/Jot/Domain/` | SwiftData capture and draft models |
+| `ios/DomainTests/`, `ios/ScratchpadTests/` | Model, gesture, persistence, and recovery tests |
 | `ios/Jot/Jot/Networking/` | API client shared with the Swift test package |
 | `ios/Jot/Jot.xcodeproj/` | Shared Xcode project settings |
 | `backend/src/` | Lambda handler and deployment dependencies |
@@ -70,13 +73,15 @@ sam local start-api --profile jot-dev
 
 Use your own local profile name if it differs. In a second terminal, run the [API example](API.md) and verify the response. Stop SAM with Control-C.
 
-To run the app independently, open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. The empty Jot screen needs no backend.
+To run the app independently, open `ios/Jot/Jot.xcodeproj` in Xcode, select the Jot scheme and an iPhone simulator, and press Command-R. The scratchpad works offline and restores the last saved draft.
 
 Keep credentials outside the repository. Share configuration examples with placeholder values in `.env.example`. Keep local overrides in ignored files such as `.env.local` or `Debug.local.xcconfig`.
 
 ## First-time setup
 
-Install Python 3.12, AWS SAM CLI, Docker Desktop, and Xcode 27 with an iOS 27.1 or newer SDK and simulator runtime. Select full Xcode in Xcode Settings → Locations → Command Line Tools. From the repository root, create the backend environment once.
+For iOS, install Xcode 27 with an iOS 27.1 or newer SDK and simulator runtime. Select full Xcode in Settings → Locations → Command Line Tools.
+
+For backend development, install Python 3.12, AWS SAM CLI, and Docker Desktop. From the repository root, create the backend environment once.
 
 ```sh
 cd backend
@@ -103,7 +108,7 @@ xcodebuild -project ios/Jot/Jot.xcodeproj -scheme Jot \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-Swift Testing runs the shared networking sources on macOS with an injected HTTP transport. The simulator build separately checks SwiftUI integration. Use four-space indentation and Xcode's Re-Indent command for Swift changes. Keep networking code under `ios/Jot/Jot/Networking/` and its tests under `ios/Tests/`.
+Swift Testing runs the domain, scratchpad, and networking suites on macOS. Tests use isolated SwiftData stores and simulated HTTP responses. The simulator build separately checks SwiftUI integration. Use four-space indentation and Xcode's Re-Indent command for Swift changes. Keep networking code under `ios/Jot/Jot/Networking/` and its tests under `ios/Tests/`.
 
 The API client is currently separate from the launch screen. In Debug it defaults to the simulator's loopback endpoint. To override it, set `JOT_API_URL` under Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables. Supply the full URL including the route and any stage prefix. Only Debug allows HTTP on localhost or 127.0.0.1. Release requires an explicit HTTPS endpoint and returns no configured client without one. Scheme variables only apply when launching from Xcode. A distributed build will need its own endpoint configuration before TestFlight.
 

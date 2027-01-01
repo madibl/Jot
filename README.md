@@ -1,28 +1,33 @@
 # Jot
-Low friction app to jot down any notes by hand, and have it distributed to your productivity management apps. You can select what apps go where, and even go into specifics like which reminder lists, which category, etc. 
 
-Jot works as a central hub for all of your thoughts and jots throughout the day. Like a personal assistant, jot will organize and send your notes and reminders to your own productivity management app!
+Jot is an offline iOS scratchpad. Type a thought, save it, and start the next one. Saved jots and one unfinished draft stay on the device.
 
-Imaging you are mid-conversation, and you remember a grocery list item. Writing "Buy apples" will automatically send your note to a list. Furthermore, if you organize your notes, reminders, and calendar into separate lists (say you have a separate personal to-do list, and a work to-do list, or a calendar for work, and another for school), this app will send your jot to the right spot! 
+## Try it
 
-# Core Features
-Scratchpad
-Apple Vision handwriting recognition
-AI powered natural language detector and categorization
-Native app distribution supporting Apple Reminders, Apple Calendar, Google Calendar.
+1. Open `ios/Jot/Jot.xcodeproj` in Xcode 27. Select the **Jot** scheme and an iOS 27.1 or newer simulator. Press **⌘R**.
+2. Type a note. Tap the centered arrow or drag it upward until the checkmark appears, then release. **Done** only dismisses the keyboard.
+3. Tap the history icon to browse saved jots, newest first. Open a jot to read or copy its original text.
+
+The scratchpad restores unfinished text on launch. No AWS account, Docker, or network connection is required to use the app.
 
 ## Development
 
-See the [development workflow](docs/DEVELOPMENT.md) for repository layout, local checks, and pull requests.
-
-The iOS app opens offline. The local Lambda handler can be tested separately. See the [API contract](docs/API.md) and [architecture decisions](docs/ARCHITECTURE.md).
+- [Developer notes](docs/DEVNOTES.md) · Code map, save behavior, and quick checks
+- [Development workflow](docs/DEVELOPMENT.md) · Setup, tests, and CI
+- [Architecture](docs/ARCHITECTURE.md) · Data flow, local schema, and planned integrations
+- [Development log](docs/DEVLOG.md) · Changes by phase
+- [API contract](docs/API.md) · Standalone Lambda sample
 
 ## Roadmap
 
-1. Build the typed scratchpad, swipe submission, SwiftData storage, and capture history.
-2. Add adapters for Reminders, EventKit calendars, and internal notes.
-3. Add structured AI interpretation and routing to the direct Lambda handler. Evaluate providers and revisit cloud deployment.
-4. Connect the persistent processing queue, offline recovery, activity history, and undo.
-5. Add PencilKit capture, stroke storage, and handwriting recognition.
-6. Integrate Google Calendar with OAuth and duplicate prevention.
-7. Expand the dashboard, sync, personalization, widgets, authentication, and TestFlight distribution.
+| Phase | Scope |
+| --- | --- |
+| 1 | Typed capture, local storage, history, and draft recovery |
+| 2 | Apple Reminders, Apple Calendar, and internal notes |
+| 3 | AI interpretation and destination selection through Lambda |
+| 4 | Processing queue, automatic routing, retries, and undo |
+| 5 | PencilKit handwriting and recognition |
+| 6 | Google Calendar integration |
+| 7 | Dashboard, sync, personalization, widgets, authentication, and TestFlight |
+
+The long-term goal is to route a jot such as “Buy apples” to the right grocery list. Today, saving it creates a local history entry.

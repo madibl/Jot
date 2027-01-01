@@ -1,94 +1,21 @@
 # Architecture
 
-## Tech Stack
-Frontend:
-- SwiftUI UI (gestures and animations)
-- PencilKit	(Handwriting canvas)
-- Apple Vision (Handwriting recognition)
-- Swift Concurrency (Asynchronous processing)
-- EventKit (Apple Reminders and Calendar integration)
-- Google Calendar API (Google Calendar integration)
-- URLSession (HTTP communication)
+## Local capture
 
-Backend:
-- Python (Application logic)
-- AWS API Gateway (API endpoints)
-- AWS Lambda (Serverless backend execution)
-- Amazon Bedrock (AI interpretation and categorization)
-- Pydantic (Input/output schema validation)
-- Amazon Cognito (User authentication)
-
-Database:
-- SwiftData (Local persistence)
-- Keychain (Authentication credentials)
-- FileManager (Original handwriting storage)
-
-Infra:
-- GitHub Actions (CI/CD)
-- AWS SAM or CDK (Infrastructure provisioning)
-- Amazon CloudWatch	(Backend logging and monitoring)
-- AWS IAM (Service permissions)
-- Docker
-
-## System Architecture Diagram
+`JotApp` shares one SwiftData container across the app. `AppRootView` owns the navigation stack. The scratchpad, history, and detail screens work offline.
 
 ```mermaid
-flowchart TD
-    User["User"]
-
-    subgraph Client["iOS Application"]
-        Capture["SwiftUI + PencilKit"]
-        OCR["Apple Vision"]
-        Processing["Swift Concurrency"]
-        DB[("SwiftData")]
-        Keychain[("Keychain")]
-        Integration["Integration Manager"]
-
-        Capture -->|"Swipe up"| Processing
-        Processing -->|"Persist capture"| DB
-        Processing --> OCR
-        Integration -->|"Record results"| DB
-        Integration <--> Keychain
-    end
-
-    subgraph Backend["AWS — Stateless Backend"]
-        Auth["Amazon Cognito"]
-        API["API Gateway"]
-        Lambda["Lambda — Python + Pydantic"]
-        AI["Amazon Bedrock"]
-
-        Auth -.-> API
-        API <--> Lambda
-        Lambda <--> AI
-    end
-
-    subgraph Apps["Productivity Applications"]
-        Reminders["Apple Reminders"]
-        Calendar["Google Calendar"]
-        Notes["Internal Notes"]
-    end
-
-    User --> Capture
-    OCR -->|"Recognized text via URLSession"| API
-    API -->|"Structured JSON"| Integration
-
-    Integration -->|"EventKit"| Reminders
-    Integration -->|"Google Calendar API"| Calendar
-    Integration --> Notes
-    Notes --> DB
-
-    classDef ios fill:#dbeafe,stroke:#3b82f6,color:#172554
-    classDef aws fill:#ffedd5,stroke:#f97316,color:#431407
-    classDef apps fill:#dcfce7,stroke:#16a34a,color:#052e16
-
-    class Capture,OCR,Processing,DB,Keychain,Integration ios
-    class Auth,API,Lambda,AI aws
-    class Reminders,Calendar,Notes apps
+flowchart LR
+    editor[Scratchpad] -->|Pause or leave| draft[(UnfinishedJot)]
+    draft -->|Restore on launch| editor
+    editor -->|Tap or swipe| save[Save transaction]
+    save -->|Insert| captures[(Capture)]
+    save -->|Delete draft| draft
+    captures -->|Newest first| history[History]
+    history --> detail[Read-only detail]
 ```
 
 ## Local database schema
-
-Jot uses one on-device SwiftData store. The app registers [Capture](../ios/Jot/Jot/Domain/Capture.swift) and [UnfinishedJot](../ios/Jot/Jot/Domain/UnfinishedJot.swift) on its window group so all screens share the same model container. SwiftUI previews use isolated in-memory stores.
 
 ```mermaid
 erDiagram
@@ -97,27 +24,31 @@ erDiagram
         String text "Unsubmitted text"
     }
     Capture {
-        UUID id UK "Unique identifier generated for each jot"
+        UUID id UK "Unique identifier for each jot"
         String text "Original text including whitespace and line breaks"
         Date createdAt "Creation time"
     }
 ```
 
-All fields are required. SwiftData manages internal record identity separately from the unique `id` used by Jot. Two captures can have identical text and timestamps. History queries only captures.
+- [UnfinishedJot](../ios/Jot/Jot/Domain/UnfinishedJot.swift) holds one recovery copy under the key `scratchpad`. Clearing the editor removes it.
+- [Capture](../ios/Jot/Jot/Domain/Capture.swift) represents one submission. Identical text can produce distinct captures. All fields are required.
+- The models share a store but have no relationship. History queries only captures. Previews use isolated in-memory stores.
 
-The scratchpad saves its draft after 250 ms without edits and when the app becomes inactive or the scratchpad disappears. Erasing the text removes the recovery copy. Submitting inserts a capture and deletes the recovery copy in one SwiftData save, so a failed transaction leaves the last saved draft available.
+## Save and recovery
 
-## Testing Strategies
-Loop: Test Driven Development
-- Unit Tests
-- Integration Tests
-- End-to-End testing
-- Performance testing
+1. `ScratchpadView` owns the current text. It saves a recovery copy after 250 ms without edits, when the scene becomes inactive, or when the view disappears.
+2. Tap and swipe share one submission path. It rejects whitespace-only drafts and preserves the original text of valid ones.
+3. A dedicated `ModelContext` inserts the capture and deletes the draft in one save. A failed insert cannot later autosave through the shared context.
+4. Success clears the editor and restores focus. Failure keeps the text available for retry. After an abrupt termination, only the last successful draft write is recoverable.
 
-## Current implementation and decisions
+## Backend boundary
 
-The system architecture diagram describes the target system. The scratchpad launches independently of the backend. SAM's local HTTP API exposes the Python Lambda handler for separate testing. Pydantic validates the request. The handler echoes the text without saving it. See the [API contract](API.md).
+The [local API](API.md) validates and echoes text through API Gateway, a Python Lambda handler, and Pydantic. The capture flow never calls it. SAM and Docker support local backend testing.
 
-- Keep capture history, processing state and original drawings on the device. External apps own their reminders and calendar events. Local-only data needs a backup or sync strategy if cross-device recovery becomes a requirement.
-- Keep the backend stateless. Return structured suggestions to iOS so the device can use native permissions and record delivery results. No cloud database is planned for the initial workflow.
-- Run CI without cloud credentials. Revisit deployment and endpoint protection in Phase 3 before sending real captures to a hosted API.
+## Planned integrations
+
+- **Input** — PencilKit will capture strokes. Apple Vision will recognize handwriting. Original drawings will stay on the device.
+- **Interpretation** — The iOS client will send text and destination context through URLSession. A stateless Lambda will use Bedrock to return structured suggestions. Revisit Cognito and endpoint protection before deployment.
+- **Delivery** — iOS will create items through EventKit, the Google Calendar API, or internal notes. External apps own their records. Jot will keep processing state locally and credentials in Keychain.
+
+No cloud database or cross-device recovery is part of the current design.
