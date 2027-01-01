@@ -11,5 +11,5 @@ struct AppRootView: View {
 
 #Preview("App launch") {
     AppRootView()
-        .modelContainer(for: Capture.self, inMemory: true)
+        .modelContainer(for: [Capture.self, UnfinishedJot.self], inMemory: true)
 }
