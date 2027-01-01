@@ -42,7 +42,7 @@ struct ScratchpadView: View {
                 if confirmationID != nil {
                     Label("Saved", systemImage: "checkmark")
                         .font(.subheadline.weight(.medium))
-                        .frame(height: 96)
+                        .frame(minHeight: 96)
                 } else {
                     SubmissionHandle(submit: submit)
                         .disabled(!draft.canSubmit)
@@ -157,6 +157,7 @@ private struct SubmissionHandle: View {
     let submit: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .title2) private var buttonSize: CGFloat = 54
     @GestureState private var translation: CGSize = .zero
 
     var body: some View {
@@ -164,7 +165,7 @@ private struct SubmissionHandle: View {
         VStack(spacing: 8) {
             Image(systemName: swipe.isReady ? "checkmark" : "arrow.up")
                 .font(.title2.bold())
-                .frame(width: 54, height: 54)
+                .frame(width: max(44, buttonSize), height: max(44, buttonSize))
                 .foregroundStyle(Color(.systemBackground))
                 .background(isEnabled ? Color.primary : Color(.systemGray3), in: Circle())
                 .offset(y: reduceMotion ? 0 : -36 * swipe.progress)
@@ -178,6 +179,7 @@ private struct SubmissionHandle: View {
 
             Text(swipe.isReady ? "release to submit" : "press and swipe to submit")
                 .font(.footnote)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
