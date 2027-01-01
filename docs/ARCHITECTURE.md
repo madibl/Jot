@@ -88,10 +88,14 @@ flowchart TD
 
 ## Local database schema
 
-Jot uses one on-device SwiftData store. The app registers [Capture](../ios/Jot/Jot/Domain/Capture.swift) on its window group so all screens share the same model container. SwiftUI previews use isolated in-memory stores.
+Jot uses one on-device SwiftData store. The app registers [Capture](../ios/Jot/Jot/Domain/Capture.swift) and [UnfinishedJot](../ios/Jot/Jot/Domain/UnfinishedJot.swift) on its window group so all screens share the same model container. SwiftUI previews use isolated in-memory stores.
 
 ```mermaid
 erDiagram
+    UnfinishedJot {
+        String key UK "Single local scratchpad"
+        String text "Unsubmitted text"
+    }
     Capture {
         UUID id UK "Unique identifier generated for each jot"
         String text "Original text including whitespace and line breaks"
@@ -99,7 +103,9 @@ erDiagram
     }
 ```
 
-All three fields are required. SwiftData manages internal record identity separately from the unique `id` used by Jot. Two captures can have identical text and timestamps. Unsubmitted drafts currently live in memory.
+All fields are required. SwiftData manages internal record identity separately from the unique `id` used by Jot. Two captures can have identical text and timestamps. History queries only captures.
+
+The scratchpad saves its draft after 250 ms without edits and when the app becomes inactive or the scratchpad disappears. Erasing the text removes the recovery copy. Submitting inserts a capture and deletes the recovery copy in one SwiftData save, so a failed transaction leaves the last saved draft available.
 
 ## Testing Strategies
 Loop: Test Driven Development

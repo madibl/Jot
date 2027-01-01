@@ -6,6 +6,6 @@ import SwiftUI
         WindowGroup {
             AppRootView()
         }
-        .modelContainer(for: Capture.self)
+        .modelContainer(for: [Capture.self, UnfinishedJot.self])
     }
 }

@@ -4,13 +4,17 @@ import SwiftUI
 struct ScratchpadView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @State private var draft = ScratchpadDraft()
+    @State private var savedDraftText: String?
+    @State private var draftSaveFailed = false
     @State private var showingSaveError = false
     @State private var confirmationID: UUID?
     @FocusState private var isEditorFocused: Bool
 
     var body: some View {
         TextEditor(text: $draft.text)
+            .disabled(savedDraftText == nil)
             .focused($isEditorFocused)
             .overlay(alignment: .topLeading) {
                 if draft.text.isEmpty {
@@ -25,6 +29,15 @@ struct ScratchpadView: View {
             .font(.body)
             .padding(.horizontal, 16)
             .accessibilityLabel("Scratchpad")
+            .safeAreaInset(edge: .top) {
+                if savedDraftText == nil {
+                    Button("Couldn’t load your draft. Retry", action: restoreDraft)
+                        .font(.callout)
+                } else if draftSaveFailed {
+                    Button("Draft not saved on this device. Retry", action: saveDraft)
+                        .font(.callout)
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if confirmationID != nil {
                     Label("Saved", systemImage: "checkmark")
@@ -51,6 +64,19 @@ struct ScratchpadView: View {
             .onChange(of: draft.text) {
                 if !draft.text.isEmpty { confirmationID = nil }
             }
+            .task(id: draft.text) {
+                guard draft.text != savedDraftText else { return }
+                if !draft.text.isEmpty {
+                    do {
+                        try await Task.sleep(for: .milliseconds(250))
+                    } catch { return }
+                }
+                saveDraft()
+            }
+            .onChange(of: scenePhase) {
+                if scenePhase != .active { saveDraft() }
+            }
+            .onDisappear(perform: saveDraft)
             .navigationTitle("Jot")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -74,14 +100,49 @@ struct ScratchpadView: View {
                 Text("Your draft is still here. Try saving again.")
             }
             .onAppear {
-                isEditorFocused = true
+                if savedDraftText == nil {
+                    restoreDraft()
+                } else {
+                    isEditorFocused = true
+                }
             }
+    }
+
+    private func restoreDraft() {
+        do {
+            let restored = try ScratchpadDraft.restored(from: modelContext.container)
+            savedDraftText = restored.text
+            draft = restored
+            isEditorFocused = true
+        } catch {
+            // Keep editing disabled until Retry can read the existing draft.
+            savedDraftText = nil
+        }
+    }
+
+    private func saveDraft() {
+        guard let savedDraftText else {
+            return
+        }
+        guard savedDraftText != draft.text else {
+            draftSaveFailed = false
+            return
+        }
+        do {
+            try draft.saveDraft(in: modelContext.container)
+            self.savedDraftText = draft.text
+            draftSaveFailed = false
+        } catch {
+            draftSaveFailed = true
+        }
     }
 
     private func submit() {
         guard draft.canSubmit else { return }
         do {
             try draft.save(in: modelContext.container)
+            savedDraftText = ""
+            draftSaveFailed = false
             isEditorFocused = true
             confirmationID = UUID()
             AccessibilityNotification.Announcement("Jot saved").post()
@@ -146,5 +207,5 @@ private struct SubmissionHandle: View {
     NavigationStack {
         ScratchpadView()
     }
-    .modelContainer(for: Capture.self, inMemory: true)
+    .modelContainer(for: [Capture.self, UnfinishedJot.self], inMemory: true)
 }

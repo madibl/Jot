@@ -27,7 +27,7 @@ Give each value one owner. Start with the nearest view that needs it and move ow
 | Shared feature logic | When multiple views need the same behavior, consider an `@MainActor @Observable` model owned by the feature root in `@State`. Children can read the model directly or use `@Bindable` for editable fields. |
 | App-wide dependencies | Configure shared resources such as the SwiftData container at the app root. Use the environment for dependencies needed throughout a view hierarchy. |
 
-For the upcoming typed scratchpad, `ScratchpadView` owns the draft. The editor receives a binding to the text. The button and swipe gesture call the same submission action, which clears the draft only after a successful save. History will read saved captures from SwiftData. Recovering an unfinished draft across launches requires separate persistence because `@State` lasts only for the view's lifetime.
+`ScratchpadView` owns the active draft. The editor receives a binding to the text. The button and swipe gesture call the same submission action, which clears the draft only after a successful save. History reads only submitted captures. A separate SwiftData record restores the unfinished draft across launches.
 
 ## SwiftUI previews
 
