@@ -116,9 +116,24 @@ Run this check in the iPhone simulator with the software keyboard visible after 
 3. Scroll back to the top and change `Start` to `Edited start`. Verify the blank line remains.
 4. Scroll back down to `End`. Confirm that scrolling neither clears nor submits the draft.
 
+## Phase 1 release checks
+
+Run both Swift test configurations above. The workflow tests use isolated stores to exercise rapid saves, lengthy drafts, relaunch, and blank submissions. For the interactive checks, use a test simulator with synthetic data. Leave SAM stopped.
+
+| Check | Expected result |
+| --- | --- |
+| Launch with an empty store and open History | The editor focuses on launch. History shows guidance and no rows. |
+| Type a multiline draft, open History, go back, then background and relaunch | The exact draft returns and stays out of History. |
+| Tap Submit, then type another note and swipe the arrow up | Both notes appear once, newest first. Each successful save clears the editor. |
+| Drag sideways, release early, or cross the threshold and pull back | The draft remains editable and no new row appears. |
+| Open a long capture and select part of its text | The complete text and timestamp are readable. Copy preserves selected line breaks. Editing is unavailable. |
+| Repeat with dark mode, accessibility text sizes, and a smaller screen | Text wraps without overlapping controls. The active line stays visible above the keyboard. |
+| Enable VoiceOver and Reduce Motion | The editor, history button, and submit action have meaningful labels. Double-tap submits once. The arrow stays in place during a drag. |
+| Repeat on a physical device in airplane mode | Capture, recovery, history, and detail work offline. Successful submission provides haptic feedback on supported devices. |
+
 ## Continuous integration
 
-[CI](../.github/workflows/ci.yml) runs on pull requests to main, pushes to main, and manual dispatch. The Linux job checks dependencies, Ruff, pytest, and SAM. The Xcode job tests Debug and Release networking and builds the simulator app. Neither job deploys or requires AWS credentials. Inspect each job in GitHub Actions for the first failing command.
+[CI](../.github/workflows/ci.yml) runs on pull requests to main, pushes to main, and manual dispatch. The Linux job checks dependencies, Ruff, pytest, and SAM. The Xcode job runs the domain, scratchpad, and networking suites in Debug and Release and builds the simulator app. Neither job deploys or requires AWS credentials. Inspect each job in GitHub Actions for the first failing command.
 
 New commits to a pull request cancel superseded CI runs. The iOS job's 20-minute timeout covers execution after a runner starts. GitHub controls how long a job can wait for an Xcode runner.
 
