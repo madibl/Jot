@@ -1,0 +1,58 @@
+name: Retry unassigned iOS runner
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+# This privileged workflow only inspects GitHub metadata. Never check out PR code here.
+permissions:
+  actions: write
+  checks: read
+  pull-requests: read
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.run_attempt == 1 &&
+      contains(fromJSON('["cancelled","failure","timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry only a confirmed hosted runner acquisition failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          run=$(jq -r '.workflow_run.id' "$GITHUB_EVENT_PATH")
+          current=$(gh api "$repo/actions/runs/$run")
+          # Ignore manual reruns, obsolete commits, and unrelated workflows.
+          jq -e '.path == ".github/workflows/ci.yml" and .run_attempt == 1 and .status == "completed"' <<< "$current" >/dev/null || exit 0
+          case $(jq -r '.event' <<< "$current") in
+            pull_request)
+              # A workflow run can have an empty pull_requests array.
+              head=$(jq -r '.head_repository.owner.login + ":" + .head_branch' <<< "$current")
+              source=$(jq -r '.head_repository.full_name' <<< "$current")
+              prs=$(gh api --method GET "$repo/pulls" -f state=open -f base=main -f "head=$head")
+              latest=$(jq -r --arg source "$source" '.[] | select(.head.repo.full_name == $source) | .head.sha' <<< "$prs")
+              ;;
+            push)
+              latest=$(gh api "$repo/commits/main" --jq '.sha')
+              ;;
+            workflow_dispatch) latest=$(jq -r '.head_sha' <<< "$current") ;;
+            *) exit 0 ;;
+          esac
+          [[ "$latest" == "$(jq -r '.head_sha' <<< "$current")" ]] || exit 0
+
+          jobs=$(gh api "$repo/actions/runs/$run/attempts/1/jobs")
+          job=$(jq -c '.jobs[] | select(.name == "ios" and .status == "completed"
+            and (.runner_name // "") == "" and (.steps | length) == 0
+            and (.conclusion == "cancelled" or .conclusion == "failure" or .conclusion == "timed_out"))' <<< "$jobs")
+          [[ -n "$job" ]] || exit 0
+          check=$(jq -r '.check_run_url | split("/") | last' <<< "$job")
+          annotations=$(gh api "$repo/check-runs/$check/annotations")
+          if jq -e 'any(.[]; .message | contains("The job was not acquired by Runner of type hosted"))' <<< "$annotations" >/dev/null; then
+            gh api --method POST "$repo/actions/jobs/$(jq -r '.id' <<< "$job")/rerun"
+          fi
