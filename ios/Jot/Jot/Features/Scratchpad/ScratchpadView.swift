@@ -8,7 +8,8 @@ struct ScratchpadView: View {
     @State private var draft = ScratchpadDraft()
     @State private var savedDraftText: String?
     @State private var draftSaveFailed = false
-    @State private var showingSaveError = false
+    @State private var submissionFailed = false
+    @State private var restoreFailed = false
     @State private var confirmationID: UUID?
     @FocusState private var isEditorFocused: Bool
 
@@ -30,9 +31,18 @@ struct ScratchpadView: View {
             .padding(.horizontal, 16)
             .accessibilityLabel("Scratchpad")
             .safeAreaInset(edge: .top) {
-                if savedDraftText == nil {
+                if restoreFailed {
                     Button("Couldn’t load your draft. Retry", action: restoreDraft)
                         .font(.callout)
+                } else if submissionFailed {
+                    VStack(spacing: 6) {
+                        Text(draftSaveFailed
+                             ? "Couldn’t save this jot or back up your draft. Keep Jot open while you check device storage."
+                             : "Couldn’t save this jot. Your text is still here.")
+                            .font(.callout)
+                        Button("Retry submission", action: submit)
+                    }
+                    .padding(.horizontal)
                 } else if draftSaveFailed {
                     Button("Draft not saved on this device. Retry", action: saveDraft)
                         .font(.callout)
@@ -62,6 +72,8 @@ struct ScratchpadView: View {
                 }
             }
             .onChange(of: draft.text) {
+                submissionFailed = false
+                if draft.text == savedDraftText { draftSaveFailed = false }
                 if !draft.text.isEmpty { confirmationID = nil }
             }
             .task(id: draft.text) {
@@ -94,11 +106,6 @@ struct ScratchpadView: View {
                     .accessibilityHint("Dismisses the keyboard without submitting your jot")
                 }
             }
-            .alert("Couldn’t save jot", isPresented: $showingSaveError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Your draft is still here. Try saving again.")
-            }
             .onAppear {
                 if savedDraftText == nil {
                     restoreDraft()
@@ -111,12 +118,13 @@ struct ScratchpadView: View {
     private func restoreDraft() {
         do {
             let restored = try ScratchpadDraft.restored(from: modelContext.container)
+            restoreFailed = false
             savedDraftText = restored.text
             draft = restored
             isEditorFocused = true
         } catch {
             // Keep editing disabled until Retry can read the existing draft.
-            savedDraftText = nil
+            restoreFailed = true
         }
     }
 
@@ -147,7 +155,10 @@ struct ScratchpadView: View {
             confirmationID = UUID()
             AccessibilityNotification.Announcement("Jot saved").post()
         } catch {
-            showingSaveError = true
+            // A submit can fail before the debounced draft write has run.
+            saveDraft()
+            submissionFailed = true
+            AccessibilityNotification.Announcement("Couldn’t save jot. Retry submission.").post()
         }
     }
 }
