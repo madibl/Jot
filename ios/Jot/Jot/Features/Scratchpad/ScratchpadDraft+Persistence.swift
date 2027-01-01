@@ -12,7 +12,10 @@ extension ScratchpadDraft {
     }
 
     @MainActor
-    func saveDraft(in container: ModelContainer) throws {
+    func saveDraft(
+        in container: ModelContainer,
+        commit: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
         let context = ModelContext(container)
         let existing = try UnfinishedJot.current(in: context)
         if text.isEmpty {
@@ -22,11 +25,14 @@ extension ScratchpadDraft {
         } else {
             context.insert(UnfinishedJot(text: text))
         }
-        if context.hasChanges { try context.save() }
+        if context.hasChanges { try commit(context) }
     }
 
     @MainActor
-    mutating func save(in container: ModelContainer) throws {
+    mutating func save(
+        in container: ModelContainer,
+        commit: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
         try submit { capture in
             // Keep a failed insert out of the shared context's autosave.
             let context = ModelContext(container)
@@ -35,7 +41,7 @@ extension ScratchpadDraft {
             if let unfinished = try UnfinishedJot.current(in: context) {
                 context.delete(unfinished)
             }
-            try context.save()
+            try commit(context)
         }
     }
 

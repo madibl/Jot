@@ -2,6 +2,17 @@ import SwiftData
 import SwiftUI
 
 struct CaptureHistoryView: View {
+    @State private var attempt = 0
+
+    var body: some View {
+        CaptureList { attempt += 1 }
+            .id(attempt)
+            .navigationTitle("History")
+    }
+}
+
+private struct CaptureList: View {
+    let retry: () -> Void
     @Query(sort: \Capture.createdAt, order: .reverse) private var captures: [Capture]
 
     var body: some View {
@@ -23,7 +34,13 @@ struct CaptureHistoryView: View {
         }
         .listStyle(.plain)
         .overlay {
-            if captures.isEmpty {
+            if _captures.fetchError != nil {
+                ContentUnavailableView {
+                    Label("Couldn’t load history", systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Try again", action: retry)
+                }
+            } else if captures.isEmpty {
                 ContentUnavailableView(
                     "No saved jots yet",
                     systemImage: "clock.arrow.circlepath",
@@ -31,7 +48,6 @@ struct CaptureHistoryView: View {
                 )
             }
         }
-        .navigationTitle("History")
     }
 }
 

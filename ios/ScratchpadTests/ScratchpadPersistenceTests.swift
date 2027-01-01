@@ -167,3 +167,53 @@ func blankDraftDoesNotCreateCapture(_ text: String) throws {
     let captures = try ModelContext(upgraded).fetch(FetchDescriptor<Capture>())
     #expect(captures.map(\.text) == ["Existing jot"])
 }
+
+private enum SimulatedWriteError: Error {
+    case diskFull
+}
+
+@MainActor
+@Test func repeatedCommitFailuresKeepRecoveryCopyAndRetrySavesExactlyOnce() throws {
+    let container = try makeContainer()
+    let text = "  Keep this draft\n🍎  "
+    var draft = ScratchpadDraft(text: text)
+    try draft.saveDraft(in: container)
+
+    for _ in 0..<2 {
+        #expect(throws: SimulatedWriteError.diskFull) {
+            try draft.save(in: container) { context in
+                #expect(context.hasChanges)
+                throw SimulatedWriteError.diskFull
+            }
+        }
+        #expect(draft.text == text)
+        #expect(try ScratchpadDraft.restored(from: container).text == text)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Capture>()) == 0)
+    }
+
+    try draft.save(in: container)
+    #expect(throws: ScratchpadDraft.SaveError.emptyDraft) {
+        try draft.save(in: container)
+    }
+    let context = ModelContext(container)
+    #expect(try context.fetchCount(FetchDescriptor<UnfinishedJot>()) == 0)
+    #expect(try context.fetch(FetchDescriptor<Capture>()).map(\.text) == [text])
+}
+
+@MainActor
+@Test(arguments: ["Updated text", ""])
+func failedDraftUpdateOrDeletionKeepsLastSavedVersion(_ edit: String) throws {
+    let container = try makeContainer()
+    var draft = ScratchpadDraft(text: "Previous version")
+    try draft.saveDraft(in: container)
+    draft.text = edit
+
+    #expect(throws: SimulatedWriteError.diskFull) {
+        try draft.saveDraft(in: container) { _ in throw SimulatedWriteError.diskFull }
+    }
+    #expect(draft.text == edit)
+    #expect(try ScratchpadDraft.restored(from: container).text == "Previous version")
+
+    try draft.saveDraft(in: container)
+    #expect(try ScratchpadDraft.restored(from: container).text == edit)
+}
